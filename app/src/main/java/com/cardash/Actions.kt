@@ -43,9 +43,6 @@ object Actions {
         val d = dest.trim()
         if (d.isBlank()) return
         Prefs.recordTrip(ctx, d, label)
-        destination = d
-        CarState.set { it.copy(route = null) }
-        refreshRoute(ctx, null)
         val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(d)))
             .setPackage(MAPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(d)))

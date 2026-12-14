@@ -74,11 +74,9 @@ import androidx.compose.ui.unit.sp
 import com.cardash.CarUi
 import com.cardash.MusicInfo
 import com.cardash.NavInfo
-import com.cardash.RouteWeather
 import com.cardash.Sky
 import com.cardash.Trip
 import com.cardash.Weather
-import com.cardash.WeatherPoint
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -136,86 +134,36 @@ fun rememberClock(): Pair<String, String> {
     return time.format(Date(now)) to date.format(Date(now))
 }
 
-// ---------------- weather ----------------
+// ---------------- header ----------------
 
+/** Clock, date and a small temperature. No weather card. */
 @Composable
-fun WeatherHero(ui: CarUi, onSettings: () -> Unit) {
+fun Header(ui: CarUi, onSettings: () -> Unit) {
     val w = ui.weather
-    val sky = if (w != null) Weather.sky(w.code, w.isDay) else Sky.CLOUD
     val (time, date) = rememberClock()
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(210.dp)
-            .clip(RoundedCornerShape(26.dp))
-    ) {
-        SkyAnimation(sky, animate = !ui.driving, modifier = Modifier.matchParentSize())
-        Column(Modifier.matchParentSize().padding(18.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    T(time, 42.sp, weight = FontWeight.Medium, shadow = true)
-                    T(date, 15.sp, color = Color(0xFFE6EEF7), shadow = true)
-                }
-                Centered(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x33000000))
-                        .clickable(onClick = onSettings)
-                ) {
-                    Icon(Icons.Rounded.Settings, "Settings", tint = C.White, modifier = Modifier.size(22.dp))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    T(if (w != null) deg(w.tempC) else "--°", 48.sp, shadow = true)
-                    T(
-                        if (w != null) "${Weather.label(w.code)} · feels ${deg(w.feelsC)}" else "Getting weather…",
-                        15.sp, color = Color(0xFFE6EEF7), shadow = true,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    T("${ui.speedKmh}", 38.sp, color = C.Mint, weight = FontWeight.Medium, shadow = true)
-                    T("km/h", 14.sp, color = Color(0xFFE6EEF7), shadow = true)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            T(time, 44.sp, weight = FontWeight.Medium, lineHeight = 46.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(date, 15.sp, color = C.Muted)
+                if (w != null) {
+                    val s = Weather.sky(w.code, w.isDay)
+                    Spacer(Modifier.width(10.dp))
+                    Icon(skyIcon(s), null, tint = C.Muted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    T(deg(w.tempC), 15.sp, color = C.Muted)
                 }
             }
         }
-    }
-    val alert = w?.roadAlert
-    val heads = w?.headsUp
-    if (alert != null) AlertPill(alert) else if (heads != null) InfoPill(heads, sky)
-}
-
-@Composable
-fun AlertPill(text: String, big: Boolean = false) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(C.Warn)
-            .padding(horizontal = 14.dp, vertical = if (big) 12.dp else 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.Warning, null, tint = C.WarnInk, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        T(text, if (big) 17.sp else 15.sp, color = C.WarnInk, weight = FontWeight.Medium)
-    }
-}
-
-@Composable
-fun InfoPill(text: String, sky: Sky) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(C.Card)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(skyIcon(sky), null, tint = skyTint(sky), modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        T(text, 15.sp)
+        Centered(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(C.Card2)
+                .clickable(onClick = onSettings)
+        ) {
+            Icon(Icons.Rounded.Settings, "Settings", tint = C.White, modifier = Modifier.size(22.dp))
+        }
     }
 }
 
@@ -263,75 +211,6 @@ fun TurnCard(nav: NavInfo, big: Boolean, onClick: () -> Unit) {
         }
     }
 }
-
-@Composable
-fun RouteWeatherCard(route: RouteWeather) {
-    Panel(Modifier.fillMaxWidth(), color = C.AccentDeep, radius = 20.dp) {
-        Column {
-            T("Weather on your route", 14.sp, color = Color(0xFFA9C4F5))
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                RoutePoint(route.now, "Now", false)
-                RoutePoint(route.mid, "Midway", false)
-                RoutePoint(route.arrival, "Arrival", route.alert != null)
-            }
-            route.alert?.let {
-                Spacer(Modifier.height(10.dp))
-                AlertPill(it)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoutePoint(p: WeatherPoint?, label: String, warn: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val s = if (p != null) Weather.sky(p.code, true) else Sky.CLOUD
-        Centered(
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(if (warn) C.Warn else Color(0xFF0E3478))
-        ) {
-            Icon(skyIcon(s), null, tint = if (warn) C.WarnInk else skyTint(s), modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.height(4.dp))
-        T(if (p != null) deg(p.tempC) else "--", 17.sp, weight = FontWeight.Medium)
-        T(label, 13.sp, color = Color(0xFFA9C4F5))
-    }
-}
-
-/** One line for Drive mode: "-2° snow at arrival". */
-@Composable
-fun WeatherLine(ui: CarUi) {
-    val route = ui.route
-    val arrival = route?.arrival
-    val w = ui.weather
-    val (icon, tint, main, rest) = when {
-        arrival != null -> {
-            val s = Weather.sky(arrival.code, true)
-            val warn = route?.alert != null
-            Quad(skyIcon(s), if (warn) C.Warn else skyTint(s), "${deg(arrival.tempC)} ${Weather.shortWord(arrival.code)}", "at arrival")
-        }
-        w != null -> {
-            val s = Weather.sky(w.code, w.isDay)
-            val note = w.roadAlert ?: w.headsUp ?: Weather.label(w.code).lowercase()
-            Quad(skyIcon(s), if (w.roadAlert != null) C.Warn else skyTint(s), deg(w.tempC), note)
-        }
-        else -> return
-    }
-    Panel(Modifier.fillMaxWidth(), radius = 16.dp, pad = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(10.dp))
-            T(main, 18.sp, weight = FontWeight.Medium)
-            Spacer(Modifier.width(8.dp))
-            T(rest, 16.sp, color = C.Muted)
-        }
-    }
-}
-
-private data class Quad(val a: ImageVector, val b: Color, val c: String, val d: String)
 
 @Composable
 fun BigStat(value: String, label: String, modifier: Modifier, color: Color = C.White, valueSize: Int = 40) {

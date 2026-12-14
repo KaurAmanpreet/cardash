@@ -115,11 +115,10 @@ private fun ParkScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WeatherHero(ui, act.settings)
+        Header(ui, act.settings)
         if (missing > 0) SetupCard(missing, act.settings)
         if (ui.nav.active) {
             TurnCard(ui.nav, big = false, onClick = act.maps)
-            ui.route?.let { RouteWeatherCard(it) }
         } else {
             if (suggestion != null) SuggestionCard(suggestion, act)
             WhereToCard(recent, act)
@@ -149,7 +148,6 @@ private fun DriveNavScreen(ui: CarUi, act: Act) {
                 valueSize = 32,
             )
         }
-        WeatherLine(ui)
         Spacer(Modifier.weight(1f))
         CompactMusic(ui.music, act)
         DriveButtons(act, Icons.Rounded.MusicNote to act.music)
@@ -169,12 +167,12 @@ private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
         if (suggestion != null) SuggestionCard(suggestion, act)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigStat("${ui.speedKmh}", "km/h", Modifier.weight(1f))
+            val (time, date) = rememberClock()
             val w = ui.weather
             BigStat(
-                if (w != null) deg(w.tempC) else "--°",
-                w?.roadAlert ?: w?.headsUp ?: (if (w != null) com.cardash.Weather.label(w.code) else "Weather"),
+                time,
+                if (w != null) "$date · ${deg(w.tempC)}" else date,
                 Modifier.weight(1f),
-                color = if (w?.roadAlert != null) C.Warn else C.White,
             )
         }
         Spacer(Modifier.weight(1f))

@@ -104,19 +104,6 @@ class DriveService : LifecycleService() {
                 delay(if (ok) 15 * 60_000L else 20_000L)
             }
         }
-
-        // Route weather refresh while navigating a trip started from CarDash
-        lifecycleScope.launch {
-            while (isActive) {
-                val ui = CarState.ui.value
-                if (ui.nav.active && Actions.destination != null &&
-                    System.currentTimeMillis() - Actions.routeAt > 10 * 60_000L
-                ) {
-                    Actions.refreshRoute(this@DriveService, ui.nav.minutesLeft)
-                }
-                delay(30_000)
-            }
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
