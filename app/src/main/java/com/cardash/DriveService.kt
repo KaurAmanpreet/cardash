@@ -132,7 +132,7 @@ class DriveService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         when (val a = intent?.action) {
-            "prev", "toggle", "next" -> Actions.media(a)
+            "prev", "toggle", "next" -> Actions.media(this, a)
         }
         return START_STICKY
     }

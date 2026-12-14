@@ -216,20 +216,20 @@ fun Header(ui: CarUi, onSettings: () -> Unit) {
         Column(Modifier.weight(1f)) {
             T(time, 44.sp, weight = FontWeight.Medium, lineHeight = 46.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T(date, 15.sp, color = C.Muted)
+                T(date, 15.sp, color = Color(0xCCFFFFFF))
                 if (w != null) {
                     val s = Weather.sky(w.code, w.isDay)
                     Spacer(Modifier.width(10.dp))
-                    Icon(skyIcon(s), null, tint = C.Muted, modifier = Modifier.size(16.dp))
+                    Icon(skyIcon(s), null, tint = Color(0xCCFFFFFF), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    T(deg(w.tempC), 15.sp, color = C.Muted)
+                    T(deg(w.tempC), 15.sp, color = Color(0xCCFFFFFF))
                 }
             }
         }
         if (ui.showSpeed) {
             Column(horizontalAlignment = Alignment.End) {
                 T("${ui.speedKmh}", 44.sp, color = speedColor(ui.speedKmh, ui.speedLimit), weight = FontWeight.Medium, lineHeight = 46.sp)
-                T("km/h", 14.sp, color = C.Muted)
+                T("km/h", 14.sp, color = Color(0xCCFFFFFF))
             }
             ui.speedLimit?.let {
                 Spacer(Modifier.width(10.dp))
@@ -241,7 +241,7 @@ fun Header(ui: CarUi, onSettings: () -> Unit) {
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(C.Card2)
+                .background(Color(0x26FFFFFF))
                 .clickable(onClick = onSettings)
         ) {
             Icon(Icons.Rounded.Settings, "Settings", tint = C.White, modifier = Modifier.size(22.dp))
@@ -355,7 +355,14 @@ fun mmss(ms: Long): String {
 }
 
 @Composable
-fun Waveform(progress: Float, playing: Boolean, seed: Int, modifier: Modifier) {
+fun Waveform(
+    progress: Float,
+    playing: Boolean,
+    seed: Int,
+    modifier: Modifier,
+    active: Color = C.Accent,
+    idle: Color = Color(0xFF2A313B),
+) {
     val bars = remember(seed) {
         val r = java.util.Random(seed.toLong())
         List(44) { (0.25f + abs(sin(it * 1.7f)) * 0.55f + r.nextFloat() * 0.2f).coerceAtMost(1f) }
@@ -375,7 +382,7 @@ fun Waveform(progress: Float, playing: Boolean, seed: Int, modifier: Modifier) {
             val wob = if (playing) 0.6f + 0.4f * ((sin(phase + i * 0.9f) + 1f) / 2f) else 0.6f
             val bh = size.height * b * wob
             drawRoundRect(
-                color = if (i.toFloat() / n < progress) C.Accent else Color(0xFF2A313B),
+                color = if (i.toFloat() / n < progress) active else idle,
                 topLeft = Offset(i * (bw + gap), size.height - bh),
                 size = Size(bw, bh),
                 cornerRadius = CornerRadius(bw / 2, bw / 2),

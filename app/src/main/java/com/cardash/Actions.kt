@@ -121,20 +121,53 @@ object Actions {
 
     fun openDialer(ctx: Context) = start(ctx, Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-    fun media(cmd: String) {
-        val c = CarState.controller ?: return
-        val tc = c.transportControls
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Play/pause/skip on whatever is playing (Brave / YouTube Music).
+     * Play is checked: if the player doesn't start, CarDash retries with a media key,
+     * and if that also fails it opens Brave so the music can resume.
+     */
+    fun media(ctx: Context, cmd: String) {
+        val app = ctx.applicationContext
+        val c = CarState.controller
+        if (c == null) {
+            if (cmd == "play" || cmd == "toggle") openMusic(app)
+            return
+        }
+        val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         try {
             when (cmd) {
-                "play" -> tc.play()
-                "pause" -> tc.pause()
-                "next" -> tc.skipToNext()
-                "prev" -> tc.skipToPrevious()
-                "toggle" -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) tc.pause() else tc.play()
+                "pause" -> c.transportControls.pause()
+                "next" -> c.transportControls.skipToNext()
+                "prev" -> c.transportControls.skipToPrevious()
+                "play" -> play(app, c)
+                "toggle" -> if (playing) c.transportControls.pause() else play(app, c)
             }
         } catch (e: Exception) {
-            // the media app went away
+            if (cmd == "play" || cmd == "toggle") openMusic(app)
         }
+    }
+
+    private fun isPlaying(c: android.media.session.MediaController) =
+        c.playbackState?.state == PlaybackState.STATE_PLAYING ||
+            c.playbackState?.state == PlaybackState.STATE_BUFFERING
+
+    private fun play(app: Context, c: android.media.session.MediaController) {
+        c.transportControls.play()
+        main.postDelayed({
+            if (CarState.controller === c && !isPlaying(c)) {
+                try {
+                    val k = android.view.KeyEvent.KEYCODE_MEDIA_PLAY
+                    c.dispatchMediaButtonEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, k))
+                    c.dispatchMediaButtonEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, k))
+                } catch (e: Exception) {
+                }
+                main.postDelayed({
+                    if (CarState.controller === c && !isPlaying(c)) openMusic(app)
+                }, 1_500)
+            }
+        }, 1_500)
     }
 
     fun startDrive(ctx: Context) {
@@ -165,8 +198,7 @@ object Actions {
         val t = raw.lowercase(Locale.getDefault())
         val cmd = mediaCommand(raw)
         when {
-            cmd == "play" -> if (CarState.controller != null) media("play") else openMusic(ctx)
-            cmd != null -> media(cmd)
+            cmd != null -> media(ctx, cmd)
             t in setOf("home", "go home", "take me home", "navigate home") -> {
                 val h = Prefs.home(ctx)
                 if (h.isNotBlank()) navigate(ctx, h, "Home")

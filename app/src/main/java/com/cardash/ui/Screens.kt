@@ -79,7 +79,7 @@ fun CarDashApp(resume: Int) {
             maps = { Actions.openMaps(ctx) },
             music = { Actions.openMusic(ctx) },
             go = { dest, label -> Actions.navigate(ctx, dest, label) },
-            media = { Actions.media(it) },
+            media = { Actions.media(ctx, it) },
         )
     }
 
@@ -96,7 +96,7 @@ fun CarDashApp(resume: Int) {
             }
             Crossfade(targetState = mode, label = "mode") { m ->
                 when (m) {
-                    Mode.PARK -> ParkScreen(ui, missing, resume, act)
+                    Mode.PARK -> ParkGlowScreen(ui, missing, resume, act)
                     Mode.NAV -> DriveNavScreen(ui, act)
                     Mode.DRIVE -> DriveMusicScreen(ui, resume, act)
                 }

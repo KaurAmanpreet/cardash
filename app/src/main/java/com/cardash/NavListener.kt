@@ -21,6 +21,7 @@ class NavListener : NotificationListenerService() {
     private var msm: MediaSessionManager? = null
     private var current: MediaController? = null
     private val main = Handler(Looper.getMainLooper())
+    private var lastPkg: String? = null
 
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = push()
@@ -79,10 +80,13 @@ class NavListener : NotificationListenerService() {
     private fun pick(list: List<MediaController>?) {
         val all = list.orEmpty()
         val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        // Stick with the player you used last when nothing is playing (so Play resumes it).
         val chosen = playing.firstOrNull { it.packageName == Actions.BRAVE }
             ?: playing.firstOrNull()
+            ?: all.firstOrNull { it.packageName == lastPkg }
             ?: all.firstOrNull { it.packageName == Actions.BRAVE }
             ?: all.firstOrNull()
+        if (chosen != null && chosen.playbackState?.state == PlaybackState.STATE_PLAYING) lastPkg = chosen.packageName
         if (chosen?.sessionToken != current?.sessionToken) {
             current?.unregisterCallback(callback)
             current = chosen
@@ -113,6 +117,7 @@ class NavListener : NotificationListenerService() {
         } catch (e: Exception) {
             c.packageName
         }
+        if (st?.state == PlaybackState.STATE_PLAYING) lastPkg = c.packageName
         val info = MusicInfo(
             available = true,
             title = title,
