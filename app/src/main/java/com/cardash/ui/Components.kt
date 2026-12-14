@@ -182,6 +182,29 @@ fun SpeedStat(ui: CarUi, modifier: Modifier) {
     }
 }
 
+/** Drive mode centrepiece: huge speed, limit sign, then time and temperature. */
+@Composable
+fun BigSpeed(ui: CarUi, modifier: Modifier) {
+    val (time, date) = rememberClock()
+    val w = ui.weather
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(
+                "${ui.speedKmh}", 150.sp,
+                color = speedColor(ui.speedKmh, ui.speedLimit),
+                weight = FontWeight.Medium, lineHeight = 150.sp,
+            )
+            ui.speedLimit?.let {
+                Spacer(Modifier.width(18.dp))
+                LimitSign(it, 112.dp)
+            }
+        }
+        T("km/h", 22.sp, color = C.Muted)
+        Spacer(Modifier.height(14.dp))
+        T(listOfNotNull(time, date, w?.let { deg(it.tempC) }).joinToString("  ·  "), 19.sp, color = C.Muted)
+    }
+}
+
 // ---------------- header ----------------
 
 /** Clock, date and a small temperature. No weather card. */

@@ -164,6 +164,8 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             )
         }
 
+        T("Speed limits: " + remember(key) { com.cardash.SpeedLimits.status }, 13.sp, color = C.Muted, maxLines = 3)
+
         Section("Permissions")
         val loc = remember(key) { Perms.location(ctx) }
         PermRow("Location", "Speed and local weather", loc) {

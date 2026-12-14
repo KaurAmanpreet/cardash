@@ -30,6 +30,9 @@ object SpeedLimits {
     @Volatile private var lastTry = 0L
     @Volatile private var busy = false
 
+    /** Shown in Settings so we can see whether limit data is loading. */
+    @Volatile var status: String = "Waiting for GPS"
+
     /** True when we've moved far enough from the last download area. */
     fun needsFetch(lat: Double, lon: Double, now: Long): Boolean {
         if (busy || now - lastTry < 20_000L) return false
@@ -40,6 +43,7 @@ object SpeedLimits {
     fun fetch(lat: Double, lon: Double, now: Long) {
         busy = true
         lastTry = now
+        status = "Loading roads near you…"
         try {
             val q = "[out:json][timeout:20];way(around:400," +
                 String.format(Locale.US, "%.5f,%.5f", lat, lon) +
@@ -50,8 +54,11 @@ object SpeedLimits {
                 ways = parsed
                 centerLat = lat
                 centerLon = lon
+                val withLimit = parsed.count { it.limit != null }
+                status = "${parsed.size} roads loaded nearby, $withLimit with a speed limit in the map"
                 return
             }
+            status = "Couldn't reach the map server (will retry)"
         } finally {
             busy = false
         }

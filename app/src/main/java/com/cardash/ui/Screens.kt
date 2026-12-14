@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -81,7 +85,7 @@ fun CarDashApp(resume: Int) {
 
     val missing = remember(resume) { Perms.missingEssentials(ctx) }
 
-    Box(Modifier.fillMaxSize().background(C.Bg)) {
+    Box(Modifier.fillMaxSize().background(C.Bg).windowInsetsPadding(WindowInsets.displayCutout)) {
         if (showSettings) {
             SettingsScreen(resume, onClose = { showSettings = false })
         } else {
@@ -167,17 +171,7 @@ private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
         ui.alert?.let { HazardBanner(it) }
         MusicCard(ui.music, large = true, act = act)
         if (suggestion != null) SuggestionCard(suggestion, act)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SpeedStat(ui, Modifier.weight(1f))
-            val (time, date) = rememberClock()
-            val w = ui.weather
-            BigStat(
-                time,
-                if (w != null) "$date · ${deg(w.tempC)}" else date,
-                Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.weight(1f))
+        BigSpeed(ui, Modifier.weight(1f).fillMaxWidth())
         DriveButtons(act, Icons.Rounded.Home to act.home)
     }
 }
