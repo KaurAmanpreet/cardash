@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,8 @@ import androidx.compose.ui.unit.sp
 import com.cardash.CarUi
 import com.cardash.HKind
 import com.cardash.RoadAlert
+import com.cardash.SpeedLevel
+import com.cardash.speedLevel
 import com.cardash.MusicInfo
 import com.cardash.NavInfo
 import com.cardash.Sky
@@ -139,6 +142,46 @@ fun rememberClock(): Pair<String, String> {
     return time.format(Date(now)) to date.format(Date(now))
 }
 
+// ---------------- speed ----------------
+
+fun speedColor(speed: Int, limit: Int?): Color = when (speedLevel(speed, limit)) {
+    SpeedLevel.OK -> C.White
+    SpeedLevel.OVER -> C.Warn
+    SpeedLevel.WAY_OVER -> C.Danger
+}
+
+/** Québec-style white "MAXIMUM" sign. */
+@Composable
+fun LimitSign(limit: Int, height: Dp) {
+    Column(
+        Modifier
+            .height(height)
+            .clip(RoundedCornerShape(height / 9))
+            .background(Color.White)
+            .border(2.dp, Color.Black, RoundedCornerShape(height / 9))
+            .padding(horizontal = height / 9, vertical = height / 14),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        T("MAXIMUM", (height.value / 7.5f).sp, color = Color.Black, weight = FontWeight.Medium)
+        T("$limit", (height.value / 2.2f).sp, color = Color.Black, weight = FontWeight.Medium, lineHeight = (height.value / 2.1f).sp)
+    }
+}
+
+/** Speed tile for Drive mode: number changes colour, limit sign beside it. */
+@Composable
+fun SpeedStat(ui: CarUi, modifier: Modifier) {
+    Panel(modifier, radius = 20.dp, pad = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T("${ui.speedKmh}", 40.sp, color = speedColor(ui.speedKmh, ui.speedLimit), weight = FontWeight.Medium, lineHeight = 42.sp)
+                T("km/h", 14.sp, color = C.Muted)
+            }
+            ui.speedLimit?.let { LimitSign(it, 58.dp) }
+        }
+    }
+}
+
 // ---------------- header ----------------
 
 /** Clock, date and a small temperature. No weather card. */
@@ -159,6 +202,17 @@ fun Header(ui: CarUi, onSettings: () -> Unit) {
                     T(deg(w.tempC), 15.sp, color = C.Muted)
                 }
             }
+        }
+        if (ui.showSpeed) {
+            Column(horizontalAlignment = Alignment.End) {
+                T("${ui.speedKmh}", 44.sp, color = speedColor(ui.speedKmh, ui.speedLimit), weight = FontWeight.Medium, lineHeight = 46.sp)
+                T("km/h", 14.sp, color = C.Muted)
+            }
+            ui.speedLimit?.let {
+                Spacer(Modifier.width(10.dp))
+                LimitSign(it, 56.dp)
+            }
+            Spacer(Modifier.width(12.dp))
         }
         Centered(
             Modifier

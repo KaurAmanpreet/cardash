@@ -64,6 +64,8 @@ data class CarUi(
     val weather: WeatherInfo? = null,
     val route: RouteWeather? = null,
     val alert: RoadAlert? = null,
+    val speedLimit: Int? = null,
+    val showSpeed: Boolean = false,
 )
 
 /** Single source of truth shared by the screen, the drive service and the listeners. */

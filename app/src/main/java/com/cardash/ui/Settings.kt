@@ -155,7 +155,7 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 T("Chime for alerts", 16.sp, weight = FontWeight.Medium)
-                T("Speed cameras and Montréal road work ahead", 13.sp, color = C.Muted, maxLines = 2)
+                T("Speed cameras, Montréal road work, and going over the speed limit", 13.sp, color = C.Muted, maxLines = 2)
             }
             Switch(
                 checked = sound,
@@ -198,7 +198,7 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             14.sp, color = C.Muted, maxLines = 4,
         )
         T(
-            "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0).",
+            "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0). Speed limits © OpenStreetMap contributors (ODbL). Always follow the posted signs.",
             13.sp, color = C.Muted, maxLines = 3,
         )
         val version = remember {

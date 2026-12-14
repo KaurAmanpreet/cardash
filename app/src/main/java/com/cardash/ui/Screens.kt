@@ -139,7 +139,7 @@ private fun DriveNavScreen(ui: CarUi, act: Act) {
         TurnCard(ui.nav, big = true, onClick = act.maps)
         ui.alert?.let { HazardBanner(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigStat("${ui.speedKmh}", "km/h", Modifier.weight(1f))
+            SpeedStat(ui, Modifier.weight(1f))
             val eta = ui.nav.eta
             val mins = ui.nav.minutesLeft
             BigStat(
@@ -168,7 +168,7 @@ private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
         MusicCard(ui.music, large = true, act = act)
         if (suggestion != null) SuggestionCard(suggestion, act)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigStat("${ui.speedKmh}", "km/h", Modifier.weight(1f))
+            SpeedStat(ui, Modifier.weight(1f))
             val (time, date) = rememberClock()
             val w = ui.weather
             BigStat(

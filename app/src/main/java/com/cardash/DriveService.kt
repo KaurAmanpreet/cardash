@@ -36,7 +36,10 @@ class DriveService : LifecycleService() {
     companion object {
         private const val CHANNEL = "drive"
         private const val ID = 7
-        private const val MOVING_KMH = 15f
+        private const val MOVING_KMH = 5f
+        private const val MOVING_FOR_MS = 3_000L
+        private const val SHOW_SPEED_KMH = 3f
+        private const val HIDE_SPEED_MS = 10_000L
         private const val HOLD_MS = 60_000L
     }
 
@@ -44,6 +47,9 @@ class DriveService : LifecycleService() {
     private var lastLoc: Location? = null
     private var lastMoving = 0L
     private var lastCheck = 0L
+    private var aboveSince = 0L
+    private var lastAbove3 = 0L
+    private var wasOver = false
     private var lastAlertId: String? = null
 
     private val listener = object : LocationListener {
@@ -82,7 +88,11 @@ class DriveService : LifecycleService() {
             while (isActive) {
                 val now = SystemClock.elapsedRealtime()
                 val driving = lastMoving > 0 && now - lastMoving < HOLD_MS
-                if (CarState.ui.value.driving != driving) CarState.set { it.copy(driving = driving) }
+                val show = lastAbove3 > 0 && now - lastAbove3 < HIDE_SPEED_MS
+                val cur = CarState.ui.value
+                if (cur.driving != driving || cur.showSpeed != show) {
+                    CarState.set { it.copy(driving = driving, showSpeed = show) }
+                }
                 try {
                     nm.notify(ID, build(CarState.ui.value))
                 } catch (e: Exception) {
@@ -132,7 +142,7 @@ class DriveService : LifecycleService() {
             lm?.removeUpdates(listener)
         } catch (e: Exception) {
         }
-        CarState.set { it.copy(driving = false, speedKmh = 0, alert = null) }
+        CarState.set { it.copy(driving = false, speedKmh = 0, alert = null, speedLimit = null, showSpeed = false) }
         super.onDestroy()
     }
 
@@ -170,9 +180,17 @@ class DriveService : LifecycleService() {
             }
             if (kmh < 3f) kmh = 0f
             lastLoc = loc
-            if (kmh > MOVING_KMH) lastMoving = now
+            val wasDriving = lastMoving > 0 && now - lastMoving < HOLD_MS
+            if (kmh > MOVING_KMH) {
+                if (aboveSince == 0L) aboveSince = now
+                if (wasDriving || now - aboveSince >= MOVING_FOR_MS) lastMoving = now
+            } else {
+                aboveSince = 0L
+            }
+            if (kmh > SHOW_SPEED_KMH) lastAbove3 = now
         }
         val driving = lastMoving > 0 && now - lastMoving < HOLD_MS
+        val showSpeed = lastAbove3 > 0 && now - lastAbove3 < HIDE_SPEED_MS
         if (gps && now - lastCheck > 2_000) {
             lastCheck = now
             val bearing = if (loc.hasBearing() && kmh > 10f) loc.bearing else null
@@ -180,6 +198,19 @@ class DriveService : LifecycleService() {
             if (alert != null && alert.id != lastAlertId && Prefs.alertSound(this)) chime()
             lastAlertId = alert?.id
             CarState.set { it.copy(alert = alert) }
+
+            // speed limit of this road (OpenStreetMap)
+            if (SpeedLimits.needsFetch(loc.latitude, loc.longitude, now)) {
+                val la = loc.latitude
+                val lo = loc.longitude
+                lifecycleScope.launch(Dispatchers.IO) { SpeedLimits.fetch(la, lo, now) }
+            }
+            val heading = if (loc.hasBearing() && kmh > 5f) loc.bearing else null
+            val limit = SpeedLimits.current(loc.latitude, loc.longitude, heading)
+            val over = speedLevel(kmh.roundToInt(), limit) != SpeedLevel.OK
+            if (over && !wasOver && Prefs.alertSound(this)) chime()
+            wasOver = over
+            CarState.set { it.copy(speedLimit = limit) }
         }
         CarState.set {
             it.copy(
@@ -188,6 +219,7 @@ class DriveService : LifecycleService() {
                 lat = loc.latitude,
                 lon = loc.longitude,
                 driving = driving,
+                showSpeed = showSpeed,
             )
         }
     }
@@ -214,7 +246,7 @@ class DriveService : LifecycleService() {
             listOfNotNull(ui.nav.distance, ui.nav.instruction.ifBlank { null })
                 .joinToString(" · ").ifBlank { "Navigating" }
         } else "CarDash"
-        val parts = mutableListOf("${ui.speedKmh} km/h")
+        val parts = mutableListOf("${ui.speedKmh} km/h" + (ui.speedLimit?.let { " (limit $it)" } ?: ""))
         ui.weather?.let { parts += "${it.tempC.roundToInt()}° ${Weather.label(it.code).lowercase()}" }
         if (ui.music.title.isNotBlank()) parts += "♪ ${ui.music.title}"
 
