@@ -201,6 +201,14 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0).",
             13.sp, color = C.Muted, maxLines = 3,
         )
+        val version = remember {
+            try {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            } catch (e: Exception) {
+                "?"
+            }
+        }
+        T("CarDash version $version", 13.sp, color = C.Muted)
         Spacer(Modifier.height(24.dp))
     }
 }

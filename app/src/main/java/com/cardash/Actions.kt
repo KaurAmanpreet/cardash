@@ -146,16 +146,27 @@ object Actions {
         }
     }
 
+    /** Music command words, so they never end up as a destination. */
+    fun mediaCommand(text: String): String? {
+        val t = text.trim().lowercase(Locale.getDefault()).replace(Regex("[^a-z ]"), "").trim()
+        return when {
+            t.contains("next") || t.contains("skip") -> "next"
+            t.contains("previous") || t.contains("last song") || t == "back" || t == "go back" -> "prev"
+            t.contains("pause") || t.contains("stop music") || t.contains("stop the music") || t == "stop" -> "pause"
+            t in setOf("play", "resume", "play music", "resume music", "start music") -> "play"
+            else -> null
+        }
+    }
+
     /** Spoken command from the mic button. */
     fun voice(ctx: Context, text: String?) {
         val raw = text?.trim().orEmpty()
         if (raw.isEmpty()) return
         val t = raw.lowercase(Locale.getDefault())
+        val cmd = mediaCommand(raw)
         when {
-            t in setOf("next", "skip", "next song", "skip song", "next track") -> media("next")
-            t.startsWith("previous") || t == "back" || t == "last song" -> media("prev")
-            t in setOf("pause", "stop", "stop music", "pause music") -> media("pause")
-            t in setOf("play", "resume", "play music") -> if (CarState.controller != null) media("play") else openMusic(ctx)
+            cmd == "play" -> if (CarState.controller != null) media("play") else openMusic(ctx)
+            cmd != null -> media(cmd)
             t in setOf("home", "go home", "take me home", "navigate home") -> {
                 val h = Prefs.home(ctx)
                 if (h.isNotBlank()) navigate(ctx, h, "Home")

@@ -40,7 +40,7 @@ object Prefs {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val d = o.optString("d")
-            if (d.isBlank()) continue
+            if (d.isBlank() || Actions.mediaCommand(d) != null) continue
             out += Trip(d, o.optString("l", d), o.optInt("w"), o.optInt("h"), o.optLong("t"))
         }
         return out
