@@ -184,7 +184,7 @@ fun SpeedStat(ui: CarUi, modifier: Modifier) {
 
 /** Drive mode centrepiece: huge speed, limit sign, then time and temperature. */
 @Composable
-fun BigSpeed(ui: CarUi, modifier: Modifier) {
+fun BigSpeed(ui: CarUi, modifier: Modifier, footer: String? = null) {
     val (time, date) = rememberClock()
     val w = ui.weather
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -199,9 +199,14 @@ fun BigSpeed(ui: CarUi, modifier: Modifier) {
                 LimitSign(it, 112.dp)
             }
         }
-        T("km/h", 22.sp, color = C.Muted)
+        T("km/h", 22.sp, color = Color(0xCCFFFFFF))
         Spacer(Modifier.height(14.dp))
-        T(listOfNotNull(time, date, w?.let { deg(it.tempC) }).joinToString("  ·  "), 19.sp, color = C.Muted)
+        T(
+            footer ?: listOfNotNull(time, date, w?.let { deg(it.tempC) }).joinToString("  ·  "),
+            if (footer != null) 22.sp else 19.sp,
+            color = if (footer != null) C.White else Color(0xCCFFFFFF),
+            weight = if (footer != null) FontWeight.Medium else FontWeight.Normal,
+        )
     }
 }
 
@@ -410,13 +415,13 @@ fun AlbumArt(m: MusicInfo, size: Dp) {
 }
 
 @Composable
-private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean, weight: Float, height: Dp, onClick: () -> Unit) {
+private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean, weight: Float, height: Dp, other: Color = C.Card2, onClick: () -> Unit) {
     Centered(
         Modifier
             .weight(weight)
             .height(height)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (primary) C.Accent else C.Card2)
+            .background(if (primary) C.Accent else other)
             .clickable(onClick = onClick)
     ) {
         Icon(icon, desc, tint = C.White, modifier = Modifier.size(if (primary) 32.dp else 28.dp))
@@ -425,8 +430,8 @@ private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean
 
 /** Design B: waveform + three big buttons. */
 @Composable
-fun MusicCard(m: MusicInfo, large: Boolean, act: Act) {
-    Panel(Modifier.fillMaxWidth(), radius = 22.dp, pad = if (large) 16.dp else 14.dp) {
+fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other: Color = C.Card2) {
+    Panel(Modifier.fillMaxWidth(), color = bg, radius = 22.dp, pad = if (large) 16.dp else 14.dp) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AlbumArt(m, if (large) 64.dp else 52.dp)
@@ -450,14 +455,14 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act) {
                 Spacer(Modifier.height(10.dp))
                 val h = if (large) 62.dp else 54.dp
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CtlButton(Icons.Rounded.SkipPrevious, "Previous", false, 1f, h) { act.media("prev") }
-                    CtlButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", true, 1.4f, h) { act.media("toggle") }
-                    CtlButton(Icons.Rounded.SkipNext, "Next", false, 1f, h) { act.media("next") }
+                    CtlButton(Icons.Rounded.SkipPrevious, "Previous", false, 1f, h, other) { act.media("prev") }
+                    CtlButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", true, 1.4f, h, other) { act.media("toggle") }
+                    CtlButton(Icons.Rounded.SkipNext, "Next", false, 1f, h, other) { act.media("next") }
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    CtlButton(Icons.Rounded.PlayArrow, "Open YouTube Music", true, 1f, if (large) 62.dp else 54.dp, act.music)
+                    CtlButton(Icons.Rounded.PlayArrow, "Open YouTube Music", true, 1f, if (large) 62.dp else 54.dp, other, act.music)
                 }
             }
         }
@@ -466,18 +471,18 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act) {
 
 /** One-row player for Drive mode while navigating. */
 @Composable
-fun CompactMusic(m: MusicInfo, act: Act) {
-    Panel(Modifier.fillMaxWidth(), radius = 20.dp, pad = 10.dp) {
+fun CompactMusic(m: MusicInfo, act: Act, bg: Color = C.Card) {
+    Panel(Modifier.fillMaxWidth(), color = bg, radius = 20.dp, pad = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AlbumArt(m, 48.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 T(m.title.ifBlank { if (m.available) "Playing" else "Nothing playing" }, 16.sp, weight = FontWeight.Medium)
-                T(m.artist.ifBlank { m.app }, 13.sp, color = C.Muted)
+                T(m.artist.ifBlank { m.app }, 13.sp, color = Color(0xCCFFFFFF))
                 if (m.available && m.durationMs > 0) {
                     val pos = rememberPositionMs(m)
                     Spacer(Modifier.height(6.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.Line)) {
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33FFFFFF))) {
                         Box(Modifier.fillMaxWidth(pos.toFloat() / m.durationMs).fillMaxHeight().background(C.White))
                     }
                 }
@@ -608,11 +613,11 @@ fun ShortcutGrid(act: Act) {
 
 /** Four big icon buttons for Drive mode. */
 @Composable
-fun DriveButtons(act: Act, last: Pair<ImageVector, () -> Unit>) {
+fun DriveButtons(act: Act, last: Pair<ImageVector, () -> Unit>, bg: Color = C.Card2) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tile(Icons.Rounded.Map, null, C.AccentIcon, C.Card2, 66.dp, act.maps)
-        Tile(Icons.Rounded.Phone, null, C.White, C.Card2, 66.dp, act.call)
-        Tile(Icons.Rounded.Mic, null, C.White, C.Card2, 66.dp, act.voice)
-        Tile(last.first, null, C.AccentIcon, C.Card2, 66.dp, last.second)
+        Tile(Icons.Rounded.Map, null, C.White, bg, 66.dp, act.maps)
+        Tile(Icons.Rounded.Phone, null, C.White, bg, 66.dp, act.call)
+        Tile(Icons.Rounded.Mic, null, C.White, bg, 66.dp, act.voice)
+        Tile(last.first, null, C.White, bg, 66.dp, last.second)
     }
 }

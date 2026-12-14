@@ -64,12 +64,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-private val Glass = Color(0x1FFFFFFF)
+val Glass = Color(0x1FFFFFFF)
 private val Soft = Color(0xCCFFFFFF)
 
 /** Background + card colour taken from the album cover; time-of-day colour when nothing plays. */
 @Composable
-private fun rememberGlow(art: Bitmap?): Pair<Color, Color> {
+fun rememberGlow(art: Bitmap?, dim: Boolean = false): Pair<Color, Color> {
+    val (b, c) = rememberGlowRaw(art)
+    if (!dim) return b to c
+    return lerp(Color.Black, b, 0.55f) to lerp(Color.Black, c, 0.75f)
+}
+
+/** Animated version used by every screen. */
+@Composable
+fun glowColors(art: Bitmap?, dim: Boolean): Pair<Color, Color> {
+    val (bgT, cardT) = rememberGlow(art, dim)
+    val bg by animateColorAsState(bgT, tween(900), label = "bg")
+    val card by animateColorAsState(cardT, tween(900), label = "card")
+    return bg to card
+}
+
+@Composable
+private fun rememberGlowRaw(art: Bitmap?): Pair<Color, Color> {
     val fallback = remember(art == null) { timeOfDay() }
     val glow by produceState(initialValue = fallback, art) {
         value = if (art == null) timeOfDay() else withContext(Dispatchers.Default) {
@@ -112,9 +128,7 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
     val ctx = LocalContext.current
     val recent = remember(resume) { Prefs.recent(ctx, 2) }
     val suggestion = remember(resume) { Prefs.suggestion(ctx) }
-    val (bgT, cardT) = rememberGlow(ui.music.art)
-    val bg by animateColorAsState(bgT, tween(900), label = "bg")
-    val card by animateColorAsState(cardT, tween(900), label = "card")
+    val (bg, card) = glowColors(ui.music.art, dim = false)
 
     Column(
         Modifier.fillMaxSize().background(bg).padding(12.dp),

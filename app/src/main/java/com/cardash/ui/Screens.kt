@@ -133,45 +133,42 @@ private fun ParkScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
     }
 }
 
-/** Driving with Google Maps: the turn is the star. */
+/** Driving with Google Maps: the turn is the star, on a dimmed album glow. */
 @Composable
 private fun DriveNavScreen(ui: CarUi, act: Act) {
+    val (bg, card) = glowColors(ui.music.art, dim = true)
+    val eta = ui.nav.eta
+    val mins = ui.nav.minutesLeft
+    val arrive = listOfNotNull(
+        eta?.let { "Arrive $it" },
+        mins?.let { "$it min" },
+    ).joinToString("  ·  ").ifBlank { null }
     Column(
-        Modifier.fillMaxSize().padding(12.dp),
+        Modifier.fillMaxSize().background(bg).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TurnCard(ui.nav, big = true, onClick = act.maps)
+        TurnCard(ui.nav.copy(detail = ""), big = true, onClick = act.maps)
         ui.alert?.let { HazardBanner(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SpeedStat(ui, Modifier.weight(1f))
-            val eta = ui.nav.eta
-            val mins = ui.nav.minutesLeft
-            BigStat(
-                eta ?: (if (mins != null) "$mins min" else "--"),
-                if (eta != null && mins != null) "Arrive · $mins min" else "Arrival",
-                Modifier.weight(1f),
-                valueSize = 32,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        CompactMusic(ui.music, act)
-        DriveButtons(act, Icons.Rounded.MusicNote to act.music)
+        BigSpeed(ui, Modifier.weight(1f).fillMaxWidth(), footer = arrive)
+        CompactMusic(ui.music, act, bg = card)
+        DriveButtons(act, Icons.Rounded.MusicNote to act.music, bg = Glass)
     }
 }
 
-/** Driving without navigation: music first, plus a smart suggestion. */
+/** Driving without navigation: music first, big speed, same dimmed glow. */
 @Composable
 private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
     val ctx = LocalContext.current
     val suggestion = remember(resume) { Prefs.suggestion(ctx) }
+    val (bg, card) = glowColors(ui.music.art, dim = true)
     Column(
-        Modifier.fillMaxSize().padding(12.dp),
+        Modifier.fillMaxSize().background(bg).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ui.alert?.let { HazardBanner(it) }
-        MusicCard(ui.music, large = true, act = act)
+        MusicCard(ui.music, large = true, act = act, bg = card, other = Glass)
         if (suggestion != null) SuggestionCard(suggestion, act)
         BigSpeed(ui, Modifier.weight(1f).fillMaxWidth())
-        DriveButtons(act, Icons.Rounded.Home to act.home)
+        DriveButtons(act, Icons.Rounded.Home to act.home, bg = Glass)
     }
 }
