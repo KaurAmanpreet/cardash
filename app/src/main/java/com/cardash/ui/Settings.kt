@@ -32,6 +32,8 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -141,6 +143,27 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             }
         }
 
+        Section("Road alerts")
+        var sound by remember { mutableStateOf(Prefs.alertSound(ctx)) }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(C.Card)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                T("Chime for alerts", 16.sp, weight = FontWeight.Medium)
+                T("Speed cameras and Montréal road work ahead", 13.sp, color = C.Muted, maxLines = 2)
+            }
+            Switch(
+                checked = sound,
+                onCheckedChange = { sound = it; Prefs.setAlertSound(ctx, it) },
+                colors = SwitchDefaults.colors(checkedTrackColor = C.Accent),
+            )
+        }
+
         Section("Permissions")
         val loc = remember(key) { Perms.location(ctx) }
         PermRow("Location", "Speed and local weather", loc) {
@@ -171,12 +194,12 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             14.sp, color = C.Muted, maxLines = 4,
         )
         T(
-            "Route weather works for trips started from CarDash (Where to, Home, Office, suggestions).",
-            14.sp, color = C.Muted, maxLines = 3,
+            "Road work alerts cover City of Montréal streets. Mobile photo radar alerts show official possible sites, not where a unit is today.",
+            14.sp, color = C.Muted, maxLines = 4,
         )
         T(
-            "The road alert is CarDash's own rule (near freezing + rain or snow), not an official warning.",
-            14.sp, color = C.Muted, maxLines = 3,
+            "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0).",
+            13.sp, color = C.Muted, maxLines = 3,
         )
         Spacer(Modifier.height(24.dp))
     }

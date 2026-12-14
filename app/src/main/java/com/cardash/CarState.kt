@@ -63,6 +63,7 @@ data class CarUi(
     val music: MusicInfo = MusicInfo(),
     val weather: WeatherInfo? = null,
     val route: RouteWeather? = null,
+    val alert: RoadAlert? = null,
 )
 
 /** Single source of truth shared by the screen, the drive service and the listeners. */

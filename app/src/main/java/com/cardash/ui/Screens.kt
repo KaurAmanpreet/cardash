@@ -137,6 +137,7 @@ private fun DriveNavScreen(ui: CarUi, act: Act) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         TurnCard(ui.nav, big = true, onClick = act.maps)
+        ui.alert?.let { HazardBanner(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigStat("${ui.speedKmh}", "km/h", Modifier.weight(1f))
             val eta = ui.nav.eta
@@ -163,6 +164,7 @@ private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
         Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        ui.alert?.let { HazardBanner(it) }
         MusicCard(ui.music, large = true, act = act)
         if (suggestion != null) SuggestionCard(suggestion, act)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

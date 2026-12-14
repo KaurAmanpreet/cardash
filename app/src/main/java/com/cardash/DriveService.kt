@@ -11,6 +11,8 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -41,6 +43,8 @@ class DriveService : LifecycleService() {
     private var lm: LocationManager? = null
     private var lastLoc: Location? = null
     private var lastMoving = 0L
+    private var lastCheck = 0L
+    private var lastAlertId: String? = null
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) = onLoc(location, true)
@@ -87,6 +91,15 @@ class DriveService : LifecycleService() {
             }
         }
 
+        // Road hazards: cameras (daily cache) + Montréal road work (every 10 min)
+        lifecycleScope.launch(Dispatchers.IO) {
+            Hazards.loadRadars(this@DriveService)
+            while (isActive) {
+                Hazards.loadEvents()
+                delay(10 * 60_000L)
+            }
+        }
+
         // Weather every 15 minutes (sooner until the first fix)
         lifecycleScope.launch(Dispatchers.IO) {
             while (isActive) {
@@ -119,7 +132,7 @@ class DriveService : LifecycleService() {
             lm?.removeUpdates(listener)
         } catch (e: Exception) {
         }
-        CarState.set { it.copy(driving = false, speedKmh = 0) }
+        CarState.set { it.copy(driving = false, speedKmh = 0, alert = null) }
         super.onDestroy()
     }
 
@@ -160,6 +173,14 @@ class DriveService : LifecycleService() {
             if (kmh > MOVING_KMH) lastMoving = now
         }
         val driving = lastMoving > 0 && now - lastMoving < HOLD_MS
+        if (gps && now - lastCheck > 2_000) {
+            lastCheck = now
+            val bearing = if (loc.hasBearing() && kmh > 10f) loc.bearing else null
+            val alert = Hazards.check(loc.latitude, loc.longitude, bearing, kmh.roundToInt())
+            if (alert != null && alert.id != lastAlertId && Prefs.alertSound(this)) chime()
+            lastAlertId = alert?.id
+            CarState.set { it.copy(alert = alert) }
+        }
         CarState.set {
             it.copy(
                 speedKmh = if (gps) kmh.roundToInt() else it.speedKmh,
@@ -171,13 +192,25 @@ class DriveService : LifecycleService() {
         }
     }
 
+    private fun chime() {
+        try {
+            val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 350)
+            android.os.Handler(Looper.getMainLooper()).postDelayed({ tg.release() }, 600)
+        } catch (e: Exception) {
+        }
+    }
+
     private fun build(ui: CarUi): Notification {
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val title = if (ui.nav.active) {
+        val alert = ui.alert
+        val title = if (alert != null) {
+            "⚠ ${alert.title} · ${alert.meters} m"
+        } else if (ui.nav.active) {
             listOfNotNull(ui.nav.distance, ui.nav.instruction.ifBlank { null })
                 .joinToString(" · ").ifBlank { "Navigating" }
         } else "CarDash"

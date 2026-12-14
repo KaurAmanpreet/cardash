@@ -27,7 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.History
@@ -72,6 +75,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cardash.CarUi
+import com.cardash.HKind
+import com.cardash.RoadAlert
 import com.cardash.MusicInfo
 import com.cardash.NavInfo
 import com.cardash.Sky
@@ -164,6 +169,34 @@ fun Header(ui: CarUi, onSettings: () -> Unit) {
         ) {
             Icon(Icons.Rounded.Settings, "Settings", tint = C.White, modifier = Modifier.size(22.dp))
         }
+    }
+}
+
+// ---------------- road alerts ----------------
+
+@Composable
+fun HazardBanner(a: RoadAlert) {
+    val icon = when (a.kind) {
+        HKind.CAMERA, HKind.REDLIGHT, HKind.MOBILE -> Icons.Rounded.PhotoCamera
+        HKind.CLOSED -> Icons.Rounded.Block
+        else -> Icons.Rounded.Construction
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(C.Warn)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = C.WarnInk, modifier = Modifier.size(34.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            T(a.title, 20.sp, color = C.WarnInk, weight = FontWeight.Medium)
+            if (a.sub.isNotBlank()) T(a.sub, 14.sp, color = C.WarnInk)
+        }
+        Spacer(Modifier.width(10.dp))
+        T(if (a.meters >= 1000) "%.1f km".format(a.meters / 1000f) else "${(a.meters / 10) * 10} m", 22.sp, color = C.WarnInk, weight = FontWeight.Medium)
     }
 }
 

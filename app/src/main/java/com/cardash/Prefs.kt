@@ -19,6 +19,9 @@ object Prefs {
     fun carAddress(c: Context): String? = sp(c).getString("car_addr", null)
     fun carName(c: Context): String? = sp(c).getString("car_name", null)
 
+    fun alertSound(c: Context): Boolean = sp(c).getBoolean("alert_sound", true)
+    fun setAlertSound(c: Context, on: Boolean) = sp(c).edit().putBoolean("alert_sound", on).apply()
+
     fun saveAddresses(c: Context, home: String, office: String) {
         sp(c).edit().putString("home", home.trim()).putString("office", office.trim()).apply()
     }
