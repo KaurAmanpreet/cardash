@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -131,7 +134,7 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
     val (bg, card) = glowColors(ui.music.art, dim = false)
 
     Column(
-        Modifier.fillMaxSize().background(bg).padding(12.dp),
+        Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Header(ui, act.settings)

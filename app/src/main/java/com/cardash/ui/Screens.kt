@@ -85,7 +85,7 @@ fun CarDashApp(resume: Int) {
 
     val missing = remember(resume) { Perms.missingEssentials(ctx) }
 
-    Box(Modifier.fillMaxSize().background(C.Bg).windowInsetsPadding(WindowInsets.displayCutout)) {
+    Box(Modifier.fillMaxSize().background(C.Bg)) {
         if (showSettings) {
             SettingsScreen(resume, onClose = { showSettings = false })
         } else {
@@ -144,7 +144,7 @@ private fun DriveNavScreen(ui: CarUi, act: Act) {
         mins?.let { "$it min" },
     ).joinToString("  ·  ").ifBlank { null }
     Column(
-        Modifier.fillMaxSize().background(bg).padding(12.dp),
+        Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         TurnCard(ui.nav.copy(detail = ""), big = true, onClick = act.maps)
@@ -162,7 +162,7 @@ private fun DriveMusicScreen(ui: CarUi, resume: Int, act: Act) {
     val suggestion = remember(resume) { Prefs.suggestion(ctx) }
     val (bg, card) = glowColors(ui.music.art, dim = true)
     Column(
-        Modifier.fillMaxSize().background(bg).padding(12.dp),
+        Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ui.alert?.let { HazardBanner(it) }
