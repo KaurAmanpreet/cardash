@@ -122,7 +122,11 @@ class NavListener : NotificationListenerService() {
             available = true,
             title = title,
             artist = artist,
-            app = if (c.packageName == Actions.BRAVE) "YouTube Music" else app,
+            app = when (c.packageName) {
+                Actions.BRAVE -> "YouTube Music"
+                packageName -> "Radio"
+                else -> app
+            },
             playing = st?.state == PlaybackState.STATE_PLAYING,
             positionMs = st?.position ?: 0L,
             positionUpdatedAt = st?.lastPositionUpdateTime ?: 0L,

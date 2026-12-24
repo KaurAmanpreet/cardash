@@ -19,6 +19,10 @@ object Prefs {
     fun carAddress(c: Context): String? = sp(c).getString("car_addr", null)
     fun carName(c: Context): String? = sp(c).getString("car_name", null)
 
+    fun radioPresets(c: Context): List<Station> = stationsFromJson(sp(c).getString("radio_presets", "[]"))
+    fun saveRadioPresets(c: Context, list: List<Station>) =
+        sp(c).edit().putString("radio_presets", stationsToJson(list.take(6))).apply()
+
     fun alertSound(c: Context): Boolean = sp(c).getBoolean("alert_sound", true)
     fun setAlertSound(c: Context, on: Boolean) = sp(c).edit().putBoolean("alert_sound", on).apply()
 

@@ -47,6 +47,7 @@ fun CarDashApp(resume: Int) {
     val ui by CarState.ui.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showCall by remember { mutableStateOf(false) }
+    var showRadio by remember { mutableStateOf(false) }
 
     val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         Actions.voice(ctx, res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
@@ -80,6 +81,7 @@ fun CarDashApp(resume: Int) {
             music = { Actions.openMusic(ctx) },
             go = { dest, label -> Actions.navigate(ctx, dest, label) },
             media = { Actions.media(ctx, it) },
+            radio = { showRadio = true },
         )
     }
 
@@ -103,6 +105,7 @@ fun CarDashApp(resume: Int) {
             }
         }
         if (showCall) CallSheet(onClose = { showCall = false })
+        if (showRadio) RadioSheet(onClose = { showRadio = false })
     }
 }
 

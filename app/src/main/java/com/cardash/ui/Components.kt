@@ -107,6 +107,7 @@ class Act(
     val music: () -> Unit,
     val go: (dest: String, label: String) -> Unit,
     val media: (String) -> Unit,
+    val radio: () -> Unit = {},
 )
 
 fun skyIcon(s: Sky): ImageVector = when (s) {
@@ -420,6 +421,31 @@ private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean
     }
 }
 
+/** YouTube Music ↔ Radio switch. */
+@Composable
+fun SourcePills(m: MusicInfo, act: Act) {
+    val radio = m.app == "Radio"
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("YouTube Music" to !radio, "Radio" to radio).forEach { (label, on) ->
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) Color(0x40FFFFFF) else Color(0x14FFFFFF))
+                    .clickable {
+                        if (label == "Radio") act.radio() else {
+                            com.cardash.Radio.stop()
+                            act.music()
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+            ) { T(label, 13.sp, weight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) Color.White else Color(0xCCFFFFFF)) }
+        }
+    }
+}
+
+/** Live radio: no end time, show LIVE instead. */
+fun isLive(m: MusicInfo) = m.available && (m.app == "Radio" || m.durationMs <= 0)
+
 /** Design B: waveform + three big buttons. */
 @Composable
 fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other: Color = C.Card2) {
@@ -429,6 +455,8 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other:
         backdrop = if (cover != null) ({ BlurredCover(cover, Modifier.matchParentSize(), darken = 0.45f) }) else null,
     ) {
         Column {
+            SourcePills(m, act)
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AlbumArt(m, if (large) 64.dp else 52.dp)
                 Spacer(Modifier.width(12.dp))
@@ -440,13 +468,15 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other:
             }
             if (m.available) {
                 val pos = rememberPositionMs(m)
-                val prog = if (m.durationMs > 0) pos.toFloat() / m.durationMs else 0f
+                val live = isLive(m)
+                val prog = if (live) (if (m.playing) 1f else 0f) else if (m.durationMs > 0) pos.toFloat() / m.durationMs else 0f
                 Spacer(Modifier.height(12.dp))
                 Waveform(prog, m.playing, m.title.hashCode(), Modifier.fillMaxWidth().height(if (large) 42.dp else 34.dp))
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    T(mmss(pos), 12.sp, color = C.Muted)
-                    T(if (m.durationMs > 0) mmss(m.durationMs) else "", 12.sp, color = C.Muted)
+                    if (live) T("● LIVE", 12.sp, color = Color(0xFFFF6B6B), weight = FontWeight.Medium)
+                    else T(mmss(pos), 12.sp, color = C.Muted)
+                    T(if (!live && m.durationMs > 0) mmss(m.durationMs) else "", 12.sp, color = C.Muted)
                 }
                 Spacer(Modifier.height(10.dp))
                 val h = if (large) 62.dp else 54.dp

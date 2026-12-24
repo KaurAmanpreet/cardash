@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -209,7 +210,7 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassTile(Icons.Rounded.Home, "Home", act.home)
             GlassTile(Icons.Rounded.Business, "Office", act.office)
-            GlassTile(Icons.Rounded.MusicNote, "Music", act.music)
+            GlassTile(Icons.Rounded.Radio, "Radio", act.radio)
         }
     }
     }
@@ -242,8 +243,10 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
             .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val art = min(maxHeight * 0.42f, 200.dp)
+        val art = min(maxHeight * 0.36f, 200.dp)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SourcePills(m, act)
+            Spacer(Modifier.height(12.dp))
             BigArt(m.art, art)
             Spacer(Modifier.height(12.dp))
             T(m.title.ifBlank { if (m.available) "Playing" else "Nothing playing" }, 22.sp, weight = FontWeight.Medium)
@@ -253,7 +256,8 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
             )
             if (m.available) {
                 val pos = rememberPositionMs(m)
-                val prog = if (m.durationMs > 0) pos.toFloat() / m.durationMs else 0f
+                val live = isLive(m)
+                val prog = if (live) (if (m.playing) 1f else 0f) else if (m.durationMs > 0) pos.toFloat() / m.durationMs else 0f
                 Spacer(Modifier.height(10.dp))
                 Waveform(
                     prog, m.playing, m.title.hashCode(),
@@ -261,8 +265,9 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
                     active = Color.White, idle = Color(0x40FFFFFF),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    T(mmss(pos), 12.sp, color = Soft)
-                    T(if (m.durationMs > 0) mmss(m.durationMs) else "", 12.sp, color = Soft)
+                    if (live) T("● LIVE", 12.sp, color = Color(0xFFFF6B6B), weight = FontWeight.Medium)
+                    else T(mmss(pos), 12.sp, color = Soft)
+                    T(if (!live && m.durationMs > 0) mmss(m.durationMs) else "", 12.sp, color = Soft)
                 }
             }
             Spacer(Modifier.height(10.dp))

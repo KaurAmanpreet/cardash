@@ -205,6 +205,11 @@ object Actions {
             }
             t in setOf("office", "work", "go to work", "go to the office", "take me to work") ->
                 navigate(ctx, Prefs.office(ctx), "Office")
+            t.contains("radio") -> {
+                val presets = Prefs.radioPresets(ctx)
+                val i = presets.indexOfFirst { p -> p.name.lowercase().split(" ").any { w -> w.length > 3 && t.contains(w) } }
+                if (presets.isNotEmpty()) Radio.play(ctx, presets, if (i >= 0) i else 0)
+            }
             t.contains("gas") -> searchNearby(ctx, "gas station")
             else -> {
                 val dest = raw.replace(Regex("^(navigate to|go to|take me to|directions to)\\s+", RegexOption.IGNORE_CASE), "")
