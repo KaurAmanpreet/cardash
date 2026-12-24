@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
@@ -125,7 +129,23 @@ private fun timeOfDay(): Pair<Color, Color> {
     return fromSeed(seed, seed)
 }
 
-/** Parked screen, design A: the song's colours fill the screen. */
+/** The album cover, blurred and darkened, filling whatever it is placed in. */
+@Composable
+fun BlurredCover(art: Bitmap, modifier: Modifier, darken: Float = 0.5f, blurDp: Int = 30) {
+    Box(modifier) {
+        Image(
+            art.asImageBitmap(), null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer(scaleX = 1.35f, scaleY = 1.35f)
+                .blur(blurDp.dp, BlurredEdgeTreatment.Rectangle),
+        )
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = darken)))
+    }
+}
+
+/** Parked screen: blurred cover fills the whole screen (glow colour when nothing plays). */
 @Composable
 fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
     val ctx = LocalContext.current
@@ -133,8 +153,11 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
     val suggestion = remember(resume) { Prefs.suggestion(ctx) }
     val (bg, card) = glowColors(ui.music.art, dim = false)
 
+    val art = ui.music.art
+    Box(Modifier.fillMaxSize().background(bg)) {
+    if (art != null) BlurredCover(art, Modifier.matchParentSize(), darken = 0.5f, blurDp = 40)
     Column(
-        Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Header(ui, act.settings)
@@ -142,7 +165,7 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
         if (ui.nav.active) TurnCard(ui.nav, big = false, onClick = act.maps)
         else if (suggestion != null) SuggestionCard(suggestion, act)
 
-        HeroMusic(ui.music, card, act, Modifier.weight(1f).fillMaxWidth())
+        HeroMusic(ui.music, if (art != null) Color.Transparent else card, act, Modifier.weight(1f).fillMaxWidth())
 
         // Where to + recent places
         Row(
@@ -188,6 +211,7 @@ fun ParkGlowScreen(ui: CarUi, missing: Int, resume: Int, act: Act) {
             GlassTile(Icons.Rounded.Business, "Office", act.office)
             GlassTile(Icons.Rounded.MusicNote, "Music", act.music)
         }
+    }
     }
 }
 
@@ -246,7 +270,7 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
                 RoundIcon(Icons.Rounded.SkipPrevious, "Previous", 56.dp, Glass, Color.White) { act.media("prev") }
                 RoundIcon(
                     if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause",
-                    76.dp, Color.White, card,
+                    76.dp, Color.White, if (card == Color.Transparent) Color(0xFF1B1F27) else card,
                 ) { if (m.available) act.media("toggle") else act.music() }
                 RoundIcon(Icons.Rounded.SkipNext, "Next", 56.dp, Glass, Color.White) { act.media("next") }
             }

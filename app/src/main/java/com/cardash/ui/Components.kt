@@ -420,7 +420,11 @@ private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean
 /** Design B: waveform + three big buttons. */
 @Composable
 fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other: Color = C.Card2) {
-    Panel(Modifier.fillMaxWidth(), color = bg, radius = 22.dp, pad = if (large) 16.dp else 14.dp) {
+    val cover = m.art
+    Panel(
+        Modifier.fillMaxWidth(), color = bg, radius = 22.dp, pad = if (large) 16.dp else 14.dp,
+        backdrop = if (cover != null) ({ BlurredCover(cover, Modifier.matchParentSize(), darken = 0.45f) }) else null,
+    ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AlbumArt(m, if (large) 64.dp else 52.dp)
@@ -461,7 +465,11 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other:
 /** One-row player for Drive mode while navigating. */
 @Composable
 fun CompactMusic(m: MusicInfo, act: Act, bg: Color = C.Card) {
-    Panel(Modifier.fillMaxWidth(), color = bg, radius = 20.dp, pad = 10.dp) {
+    val cover = m.art
+    Panel(
+        Modifier.fillMaxWidth(), color = bg, radius = 20.dp, pad = 10.dp,
+        backdrop = if (cover != null) ({ BlurredCover(cover, Modifier.matchParentSize(), darken = 0.5f) }) else null,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AlbumArt(m, 48.dp)
             Spacer(Modifier.width(10.dp))

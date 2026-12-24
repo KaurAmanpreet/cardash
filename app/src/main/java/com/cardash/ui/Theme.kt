@@ -76,11 +76,15 @@ fun Panel(
     radius: Dp = 20.dp,
     pad: Dp = 14.dp,
     onClick: (() -> Unit)? = null,
+    backdrop: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var m = modifier.clip(RoundedCornerShape(radius)).background(color)
     if (onClick != null) m = m.clickable(onClick = onClick)
-    Box(m.padding(pad), content = content)
+    Box(m) {
+        backdrop?.invoke(this)
+        Box(Modifier.padding(pad), content = content)
+    }
 }
 
 @Composable
