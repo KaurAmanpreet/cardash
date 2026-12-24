@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.cardash.CarUi
 import com.cardash.SpeedLevel
+import com.cardash.confirmedLimit
 import com.cardash.speedLevel
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -67,7 +68,7 @@ fun CompassGauge(ui: CarUi, modifier: Modifier = Modifier) {
     }
     val ringAngle by animateFloatAsState(-unwrapped, tween(900), label = "ring")
 
-    val level = speedLevel(ui.speedKmh, ui.speedLimit)
+    val level = speedLevel(ui.speedKmh, ui.confirmedLimit)
     val arcColor by animateColorAsState(
         when (level) {
             SpeedLevel.OK -> C.Mint
@@ -154,7 +155,7 @@ fun CompassGauge(ui: CarUi, modifier: Modifier = Modifier) {
                 T("km/h", small, color = Color(0xCCFFFFFF))
                 ui.speedLimit?.let {
                     Spacer(Modifier.height(dim * 0.02f))
-                    LimitSign(it, dim * 0.17f)
+                    LimitSign(it, dim * 0.17f, ui.limitEstimated)
                 }
             }
         }

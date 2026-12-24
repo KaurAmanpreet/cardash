@@ -19,6 +19,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Pack Montréal speed limits into the app
+        continue-on-error: true
+        run: |
+          pip install --quiet pyshp pyproj
+          mkdir -p app/src/main/assets
+          python tools/montreal_limits.py app/src/main/assets/mtl_limits.bin
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"

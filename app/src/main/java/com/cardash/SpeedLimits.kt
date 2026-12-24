@@ -22,7 +22,10 @@ object SpeedLimits {
         "https://overpass.private.coffee/api/interpreter",
     )
 
-    private class Way(val limit: Int?, val lat: DoubleArray, val lon: DoubleArray)
+    private class Way(val limit: Int?, val highway: String?, val lat: DoubleArray, val lon: DoubleArray)
+
+    /** Nearest road: its mapped limit (may be null) and road type. */
+    class Match(val limit: Int?, val highway: String?)
 
     @Volatile private var ways: List<Way> = emptyList()
     @Volatile private var centerLat = Double.NaN
@@ -96,7 +99,8 @@ object SpeedLimits {
                 lat[k] = p.getDouble("lat")
                 lon[k] = p.getDouble("lon")
             }
-            out += Way(limitOf(e.optJSONObject("tags")?.optString("maxspeed")), lat, lon)
+            val tags = e.optJSONObject("tags")
+            out += Way(limitOf(tags?.optString("maxspeed")), tags?.optString("highway"), lat, lon)
         }
         out
     } catch (e: Exception) {
@@ -111,8 +115,8 @@ object SpeedLimits {
         return kmh.takeIf { it in 5..150 }
     }
 
-    /** Limit of the road you're on, or null if unknown. */
-    fun current(lat: Double, lon: Double, heading: Float?): Int? {
+    /** The road you're on, or null if no road is close. */
+    fun current(lat: Double, lon: Double, heading: Float?): Match? {
         val list = ways
         if (list.isEmpty()) return null
         var best: Way? = null
@@ -133,7 +137,18 @@ object SpeedLimits {
                 }
             }
         }
-        return best?.limit
+        return best?.let { Match(it.limit, it.highway) }
+    }
+
+    /** Rough guess from the road type when no limit is known (Québec defaults). Shown greyed, never chimes. */
+    fun estimate(highway: String?): Int? = when (highway) {
+        "motorway" -> 100
+        "trunk" -> 90
+        "motorway_link", "trunk_link" -> 70
+        "primary", "secondary", "tertiary", "unclassified", "residential",
+        "primary_link", "secondary_link", "tertiary_link" -> 50
+        "living_street" -> 20
+        else -> null
     }
 
     // ---- small geometry helpers (local flat-earth, fine for a few hundred metres) ----
@@ -146,13 +161,13 @@ object SpeedLimits {
         return sqrt(x * x + y * y) * R
     }
 
-    private fun bearing(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
+    internal fun bearing(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
         val x = Math.toRadians(bLon - aLon) * cos(Math.toRadians((aLat + bLat) / 2))
         val y = Math.toRadians(bLat - aLat)
         return (Math.toDegrees(atan2(x, y)) + 360.0) % 360.0
     }
 
-    private fun distToSegment(pLat: Double, pLon: Double, aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
+    internal fun distToSegment(pLat: Double, pLon: Double, aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
         val k = cos(Math.toRadians(pLat))
         val ax = Math.toRadians(aLon - pLon) * k * R
         val ay = Math.toRadians(aLat - pLat) * R

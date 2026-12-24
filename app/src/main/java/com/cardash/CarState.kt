@@ -65,6 +65,8 @@ data class CarUi(
     val route: RouteWeather? = null,
     val alert: RoadAlert? = null,
     val speedLimit: Int? = null,
+    /** True when speedLimit is only a guess from the road type (grey sign, no colours, no chime). */
+    val limitEstimated: Boolean = false,
     val showSpeed: Boolean = false,
     /** Direction of travel in degrees (0 = north), from GPS. Kept when you stop. */
     val heading: Float? = null,
@@ -79,3 +81,6 @@ object CarState {
 
     fun set(f: (CarUi) -> CarUi) = ui.update(f)
 }
+
+/** The limit to judge your speed against (never a guess). */
+val CarUi.confirmedLimit: Int? get() = if (limitEstimated) null else speedLimit

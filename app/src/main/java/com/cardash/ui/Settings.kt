@@ -169,6 +169,8 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
         }
 
         T("Speed limits: " + remember(key) { com.cardash.SpeedLimits.status }, 13.sp, color = C.Muted, maxLines = 3)
+        T(remember(key) { com.cardash.MtlLimits.status }, 13.sp, color = C.Muted, maxLines = 2)
+        T("Grey \"ESTIMATE\" signs are a guess from the road type: no colours, no chime.", 13.sp, color = C.Muted, maxLines = 2)
 
         Section("Permissions")
         val loc = remember(key) { Perms.location(ctx) }
@@ -204,7 +206,7 @@ fun SettingsScreen(resume: Int, onClose: () -> Unit) {
             14.sp, color = C.Muted, maxLines = 4,
         )
         T(
-            "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0). Speed limits © OpenStreetMap contributors (ODbL). Always follow the posted signs.",
+            "Road data: Ville de Montréal and Ministère des Transports et de la Mobilité durable du Québec (CC BY 4.0). Speed limits: Ville de Montréal (CC BY 4.0) and © OpenStreetMap contributors (ODbL). Always follow the posted signs.",
             13.sp, color = C.Muted, maxLines = 3,
         )
         val version = remember {

@@ -101,6 +101,8 @@ class DriveService : LifecycleService() {
             }
         }
 
+        lifecycleScope.launch(Dispatchers.IO) { MtlLimits.load(this@DriveService) }
+
         // Road hazards: cameras (daily cache) + Montréal road work (every 10 min)
         lifecycleScope.launch(Dispatchers.IO) {
             Hazards.loadRadars(this@DriveService)
@@ -142,7 +144,7 @@ class DriveService : LifecycleService() {
             lm?.removeUpdates(listener)
         } catch (e: Exception) {
         }
-        CarState.set { it.copy(driving = false, speedKmh = 0, alert = null, speedLimit = null, showSpeed = false) }
+        CarState.set { it.copy(driving = false, speedKmh = 0, alert = null, speedLimit = null, limitEstimated = false, showSpeed = false) }
         super.onDestroy()
     }
 
@@ -206,11 +208,18 @@ class DriveService : LifecycleService() {
                 lifecycleScope.launch(Dispatchers.IO) { SpeedLimits.fetch(la, lo, now) }
             }
             val heading = if (loc.hasBearing() && kmh > 5f) loc.bearing else null
-            val limit = SpeedLimits.current(loc.latitude, loc.longitude, heading)
-            val over = speedLevel(kmh.roundToInt(), limit) != SpeedLevel.OK
+            // 1) Montréal official list, 2) OpenStreetMap, 3) grey estimate from the road type
+            val mtl = MtlLimits.current(loc.latitude, loc.longitude, heading)
+            val osm = SpeedLimits.current(loc.latitude, loc.longitude, heading)
+            val (limit, estimated) = when {
+                mtl != null -> mtl to false
+                osm?.limit != null -> osm.limit to false
+                else -> SpeedLimits.estimate(osm?.highway) to true
+            }
+            val over = !estimated && speedLevel(kmh.roundToInt(), limit) != SpeedLevel.OK
             if (over && !wasOver && Prefs.alertSound(this)) chime()
             wasOver = over
-            CarState.set { it.copy(speedLimit = limit) }
+            CarState.set { it.copy(speedLimit = limit, limitEstimated = estimated && limit != null) }
         }
         CarState.set {
             it.copy(
@@ -247,7 +256,7 @@ class DriveService : LifecycleService() {
             listOfNotNull(ui.nav.distance, ui.nav.instruction.ifBlank { null })
                 .joinToString(" · ").ifBlank { "Navigating" }
         } else "CarDash"
-        val parts = mutableListOf("${ui.speedKmh} km/h" + (ui.speedLimit?.let { " (limit $it)" } ?: ""))
+        val parts = mutableListOf("${ui.speedKmh} km/h" + (ui.confirmedLimit?.let { " (limit $it)" } ?: ""))
         ui.weather?.let { parts += "${it.tempC.roundToInt()}° ${Weather.label(it.code).lowercase()}" }
         if (ui.music.title.isNotBlank()) parts += "♪ ${ui.music.title}"
 
