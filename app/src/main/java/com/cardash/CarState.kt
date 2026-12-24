@@ -66,6 +66,8 @@ data class CarUi(
     val alert: RoadAlert? = null,
     val speedLimit: Int? = null,
     val showSpeed: Boolean = false,
+    /** Direction of travel in degrees (0 = north), from GPS. Kept when you stop. */
+    val heading: Float? = null,
 )
 
 /** Single source of truth shared by the screen, the drive service and the listeners. */

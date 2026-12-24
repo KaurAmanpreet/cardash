@@ -220,6 +220,7 @@ class DriveService : LifecycleService() {
                 lon = loc.longitude,
                 driving = driving,
                 showSpeed = showSpeed,
+                heading = if (gps && loc.hasBearing() && kmh > 5f) loc.bearing else it.heading,
             )
         }
     }

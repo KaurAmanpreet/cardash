@@ -188,18 +188,7 @@ fun BigSpeed(ui: CarUi, modifier: Modifier, footer: String? = null) {
     val (time, date) = rememberClock()
     val w = ui.weather
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T(
-                "${ui.speedKmh}", 150.sp,
-                color = speedColor(ui.speedKmh, ui.speedLimit),
-                weight = FontWeight.Medium, lineHeight = 150.sp,
-            )
-            ui.speedLimit?.let {
-                Spacer(Modifier.width(18.dp))
-                LimitSign(it, 112.dp)
-            }
-        }
-        T("km/h", 22.sp, color = Color(0xCCFFFFFF))
+        CompassGauge(ui, Modifier.weight(1f, fill = false).fillMaxWidth())
         Spacer(Modifier.height(14.dp))
         T(
             footer ?: listOfNotNull(time, date, w?.let { deg(it.tempC) }).joinToString("  ·  "),
