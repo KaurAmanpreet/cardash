@@ -238,6 +238,7 @@ private fun RowScope.GlassTile(icon: ImageVector, label: String, onClick: () -> 
 private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
     BoxWithConstraints(
         modifier
+            .swipeToSkip({ act.media("next") }, { act.media("prev") })
             .clip(RoundedCornerShape(26.dp))
             .background(card)
             .padding(16.dp),

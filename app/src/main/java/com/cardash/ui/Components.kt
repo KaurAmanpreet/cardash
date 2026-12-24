@@ -2,7 +2,18 @@ package com.cardash.ui
 
 import android.os.SystemClock
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -422,6 +433,49 @@ private fun RowScope.CtlButton(icon: ImageVector, desc: String, primary: Boolean
     }
 }
 
+/**
+ * Swipe left = next, right = previous (song or radio station).
+ * Only a clear sideways swipe counts; taps on the buttons still work.
+ */
+@Composable
+fun Modifier.swipeToSkip(onNext: () -> Unit, onPrev: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val offset = remember { Animatable(0f) }
+    val threshold = with(LocalDensity.current) { 90.dp.toPx() }
+    val next by rememberUpdatedState(onNext)
+    val prev by rememberUpdatedState(onPrev)
+    return this
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    val v = offset.value
+                    val w = size.width.toFloat()
+                    scope.launch {
+                        if (abs(v) > threshold) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (v < 0) next() else prev()
+                            offset.animateTo(if (v < 0) -w else w, tween(140))
+                            offset.snapTo(if (v < 0) w * 0.6f else -w * 0.6f)
+                            offset.animateTo(0f, tween(240))
+                        } else {
+                            offset.animateTo(0f, spring())
+                        }
+                    }
+                },
+                onDragCancel = { scope.launch { offset.animateTo(0f, spring()) } },
+                onHorizontalDrag = { change, drag ->
+                    change.consume()
+                    scope.launch { offset.snapTo(offset.value + drag) }
+                },
+            )
+        }
+        .graphicsLayer {
+            translationX = offset.value
+            alpha = 1f - (abs(offset.value) / (threshold * 5f)).coerceIn(0f, 0.6f)
+        }
+}
+
 /** YouTube Music ↔ Radio switch. */
 @Composable
 fun SourcePills(m: MusicInfo, act: Act) {
@@ -452,7 +506,8 @@ fun isLive(m: MusicInfo) = m.available && (m.app == "Radio" || m.durationMs <= 0
 fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other: Color = C.Card2) {
     val cover = m.art
     Panel(
-        Modifier.fillMaxWidth(), color = bg, radius = 22.dp, pad = if (large) 16.dp else 14.dp,
+        Modifier.fillMaxWidth().swipeToSkip({ act.media("next") }, { act.media("prev") }),
+        color = bg, radius = 22.dp, pad = if (large) 16.dp else 14.dp,
         backdrop = if (cover != null) ({ BlurredCover(cover, Modifier.matchParentSize(), darken = 0.45f) }) else null,
     ) {
         Column {
@@ -501,7 +556,8 @@ fun MusicCard(m: MusicInfo, large: Boolean, act: Act, bg: Color = C.Card, other:
 fun CompactMusic(m: MusicInfo, act: Act, bg: Color = C.Card) {
     val cover = m.art
     Panel(
-        Modifier.fillMaxWidth(), color = bg, radius = 20.dp, pad = 10.dp,
+        Modifier.fillMaxWidth().swipeToSkip({ act.media("next") }, { act.media("prev") }),
+        color = bg, radius = 20.dp, pad = 10.dp,
         backdrop = if (cover != null) ({ BlurredCover(cover, Modifier.matchParentSize(), darken = 0.5f) }) else null,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
