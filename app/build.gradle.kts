@@ -12,8 +12,8 @@ android {
         applicationId = "com.cardash"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "2.2"
+        versionCode = 14
+        versionName = "2.3"
     }
 
     // Same key on every build, so new versions install over old ones.

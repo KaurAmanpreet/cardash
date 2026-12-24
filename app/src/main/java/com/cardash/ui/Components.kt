@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
@@ -402,7 +403,7 @@ fun AlbumArt(m: MusicInfo, size: Dp) {
         if (art != null) {
             Image(art.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         } else {
-            Icon(Icons.Rounded.MusicNote, null, tint = C.White, modifier = Modifier.size(size / 2))
+            Icon(if (m.app == "Radio") Icons.Rounded.Radio else Icons.Rounded.MusicNote, null, tint = C.White, modifier = Modifier.size(size / 2))
         }
     }
 }

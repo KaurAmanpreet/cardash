@@ -243,12 +243,17 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
             .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val art = min(maxHeight * 0.36f, 200.dp)
+        // Buttons and text keep their size; only the cover shrinks to fit.
+        val room = maxHeight - (if (m.available) 300.dp else 250.dp)
+        val art = min(room, 200.dp)
+        val showArt = art >= 56.dp
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             SourcePills(m, act)
             Spacer(Modifier.height(12.dp))
-            BigArt(m.art, art)
-            Spacer(Modifier.height(12.dp))
+            if (showArt) {
+                BigArt(m.art, art, m.app == "Radio")
+                Spacer(Modifier.height(12.dp))
+            }
             T(m.title.ifBlank { if (m.available) "Playing" else "Nothing playing" }, 22.sp, weight = FontWeight.Medium)
             T(
                 listOf(m.artist, m.app).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Tap play to open YouTube Music" },
@@ -284,7 +289,7 @@ private fun HeroMusic(m: MusicInfo, card: Color, act: Act, modifier: Modifier) {
 }
 
 @Composable
-private fun BigArt(art: Bitmap?, size: Dp) {
+private fun BigArt(art: Bitmap?, size: Dp, radio: Boolean = false) {
     if (art != null) {
         Image(
             art.asImageBitmap(), null, contentScale = ContentScale.Crop,
@@ -292,7 +297,7 @@ private fun BigArt(art: Bitmap?, size: Dp) {
         )
     } else {
         Centered(Modifier.size(size).clip(RoundedCornerShape(size / 8)).background(Glass)) {
-            Icon(Icons.Rounded.MusicNote, null, tint = Color.White, modifier = Modifier.size(size / 2.4f))
+            Icon(if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote, null, tint = Color.White, modifier = Modifier.size(size / 2.4f))
         }
     }
 }
